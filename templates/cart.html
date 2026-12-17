@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Your Cart | SwiftBite{% endblock %}
+
+{% block content %}
+<h1 style="margin-bottom: 1.5rem;">🛒 Your Cart</h1>
+
+{% if cart_items %}
+<div class="grid" style="grid-template-columns: 2fr 1fr; align-items: start;">
+    <div class="card">
+        {% for item in cart_items %}
+        <div style="display: flex; justify-content: space-between; align-items: center; padding: 1rem 0; border-bottom: 1px solid var(--border);">
+            <div>
+                <span style="font-size: 1.5rem; margin-right: 0.5rem;">{{ item.image_emoji }}</span>
+                <strong>{{ item.name }}</strong>
+                <div style="color: var(--muted); font-size: 0.9rem;">
+                    ${{ "%.2f"|format(item.price) }} × {{ item.quantity }}
+                </div>
+            </div>
+            <div style="display: flex; align-items: center; gap: 1rem;">
+                <strong>${{ "%.2f"|format(item.price * item.quantity) }}</strong>
+                <a href="{{ url_for('remove_from_cart', item_id=item.item_id) }}" style="color: var(--danger); text-decoration: none; font-weight: 600;">Remove</a>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <div class="card">
+        <h3 style="margin-bottom: 1rem;">Checkout</h3>
+        <p style="font-size: 1.2rem; margin-bottom: 1rem;">
+            Total: <strong style="color: var(--primary);">${{ "%.2f"|format(total) }}</strong>
+        </p>
+        <form method="POST">
+            <label for="customer_name">Full Name</label>
+            <input type="text" id="customer_name" name="customer_name" value="{{ session.get('user_name', '') }}" required>
+
+            <label for="delivery_address">Delivery Address</label>
+            <textarea id="delivery_address" name="delivery_address" rows="3" placeholder="123 Cloud St, Apt 4B..." required></textarea>
+
+            <button type="submit" class="btn" style="width: 100%;">Place Order</button>
+        </form>
+    </div>
+</div>
+{% else %}
+<div class="card" style="text-align: center; padding: 3rem;">
+    <p style="font-size: 1.2rem; color: var(--muted); margin-bottom: 1.25rem;">Your cart is currently empty.</p>
+    <a href="{{ url_for('menu') }}" class="btn">Browse Menu</a>
+</div>
+{% endif %}
+{% endblock %}

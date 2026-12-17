@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Sign Up | SwiftBite{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width: 440px; margin: 2rem auto;">
+    <h2 style="margin-bottom: 1.25rem;">Create Your Account</h2>
+    <form method="POST">
+        <label for="name">Full Name</label>
+        <input type="text" id="name" name="name" placeholder="Jane Doe" required>
+
+        <label for="email">Email Address</label>
+        <input type="email" id="email" name="email" placeholder="you@example.com" required>
+
+        <label for="password">Password</label>
+        <input type="password" id="password" name="password" placeholder="Create a strong password" required>
+
+        <button type="submit" class="btn" style="width: 100%;">Sign Up</button>
+    </form>
+    <p style="text-align: center; margin-top: 1rem; font-size: 0.9rem; color: var(--muted);">
+        Already have an account? <a href="{{ url_for('login') }}" style="color: var(--primary); font-weight: 600;">Log in</a>
+    </p>
+</div>
+{% endblock %}

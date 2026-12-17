@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}Menu | SwiftBite{% endblock %}
+
+{% block extra_css %}
+<style>
+    .filter-bar {
+        display: flex;
+        gap: 0.6rem;
+        flex-wrap: wrap;
+        margin-bottom: 2rem;
+    }
+    .filter-pill {
+        padding: 0.45rem 1rem;
+        border-radius: 999px;
+        text-decoration: none;
+        font-weight: 600;
+        font-size: 0.9rem;
+        background: var(--surface);
+        color: var(--text);
+        border: 1px solid var(--border);
+    }
+    .filter-pill.active {
+        background: var(--primary);
+        color: #fff;
+        border-color: var(--primary);
+    }
+    .emoji-box { font-size: 2.8rem; margin-bottom: 0.5rem; }
+    .meta { font-size: 0.85rem; color: var(--muted); margin-bottom: 0.5rem; }
+    .price { font-size: 1.2rem; font-weight: 800; color: var(--primary); margin: 0.5rem 0; }
+</style>
+{% endblock %}
+
+{% block content %}
+<h1 style="margin-bottom: 1rem;">Our Menu</h1>
+
+<div class="filter-bar">
+    <a href="{{ url_for('menu', category='All') }}"
+       class="filter-pill {% if selected_category == 'All' %}active{% endif %}">All</a>
+    {% for cat in categories %}
+        <a href="{{ url_for('menu', category=cat) }}"
+           class="filter-pill {% if selected_category == cat %}active{% endif %}">{{ cat }}</a>
+    {% endfor %}
+</div>
+
+<div class="grid">
+    {% for item in items %}
+    <div class="card">
+        <div class="emoji-box">{{ item.image_emoji }}</div>
+        <h3>{{ item.name }}</h3>
+        <div class="meta">{{ item.category }} • ⏱️ {{ item.prep_time }}</div>
+        <p style="color: var(--muted); font-size: 0.9rem;">{{ item.description }}</p>
+        <div class="price">${{ "%.2f"|format(item.price|float) }}</div>
+        <form action="{{ url_for('add_to_cart') }}" method="POST">
+            <input type="hidden" name="item_id" value="{{ item.item_id }}">
+            <button type="submit" class="btn" style="width: 100%; margin-top: 0.5rem;">Add to Cart</button>
+        </form>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}

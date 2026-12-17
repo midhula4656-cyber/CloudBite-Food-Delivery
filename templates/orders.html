@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SwiftBite — Track Orders</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --primary: #f97316;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: rgba(255, 255, 255, 0.08);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+    header {
+      background: rgba(15, 23, 42, 0.9);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-container {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 1rem 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .brand { font-size: 1.4rem; font-weight: 800; color: var(--primary); text-decoration: none; }
+    .brand span { color: var(--text); }
+    nav a { color: var(--muted); text-decoration: none; margin-left: 1.5rem; font-weight: 500; }
+    nav a:hover, nav a.active { color: var(--text); }
+    main { max-width: 1100px; margin: 2.5rem auto; padding: 0 1.5rem; }
+    h1 { margin-bottom: 1.5rem; }
+    .order-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.25rem;
+      margin-bottom: 1rem;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+    .pill {
+      display: inline-block;
+      padding: 0.25rem 0.75rem;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      background: rgba(249, 115, 22, 0.18);
+      color: var(--primary);
+    }
+    .muted { color: var(--muted); font-size: 0.9rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="nav-container">
+      <a href="/" class="brand">Swift<span>Bite</span></a>
+      <nav>
+        <a href="/">Menu</a>
+        <a href="/orders" class="active">Track Orders</a>
+        <a href="/admin">Admin</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <h1>Recent Orders</h1>
+    <div id="orders-list"><p class="muted">Loading orders from DynamoDB...</p></div>
+  </main>
+
+  <script>
+    async function loadOrders() {
+      const container = document.getElementById("orders-list");
+      try {
+        const res = await fetch("/api/orders");
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Failed to load orders");
+        const orders = data.orders || [];
+        if (orders.length === 0) {
+          container.innerHTML = `<p class="muted">No orders placed yet.</p>`;
+          return;
+        }
+        container.innerHTML = orders.map(o => `
+          <div class="order-card">
+            <div>
+              <strong>${o.order_id}</strong> · <span class="muted">${o.customer_name}</span>
+              <div class="muted">${o.delivery_address}</div>
+              <div class="muted" style="margin-top: 0.4rem;">
+                ${(o.items || []).map(i => `${i.name} × ${i.quantity}`).join(", ")}
+              </div>
+            </div>
+            <div style="text-align: right;">
+              <span class="pill">${o.status}</span>
+              <div style="font-size: 1.15rem; font-weight: 700; margin-top: 0.4rem;">
+                $${Number(o.total_amount).toFixed(2)}
+              </div>
+            </div>
+          </div>
+        `).join("");
+      } catch (err) {
+        container.innerHTML = `<p style="color: #f87171;">Error: ${err.message}</p>`;
+      }
+    }
+    loadOrders();
+  </script>
+</body>
+</html>

@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SwiftBite — Admin Dashboard</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --primary: #f97316;
+      --primary-hover: #ea580c;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: rgba(255, 255, 255, 0.08);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+    header { background: rgba(15, 23, 42, 0.9); border-bottom: 1px solid var(--border); }
+    .nav-container {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 1rem 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .brand { font-size: 1.4rem; font-weight: 800; color: var(--primary); text-decoration: none; }
+    .brand span { color: var(--text); }
+    nav a { color: var(--muted); text-decoration: none; margin-left: 1.5rem; font-weight: 500; }
+    nav a:hover, nav a.active { color: var(--text); }
+    main {
+      max-width: 1100px;
+      margin: 2.5rem auto;
+      padding: 0 1.5rem;
+      display: grid;
+      grid-template-columns: 380px 1fr;
+      gap: 2rem;
+    }
+    @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.5rem;
+      height: fit-content;
+    }
+    h2 { margin-bottom: 1rem; font-size: 1.25rem; }
+    input, select, textarea {
+      width: 100%;
+      padding: 0.65rem 0.8rem;
+      margin-bottom: 0.75rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-family: inherit;
+    }
+    button {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      padding: 0.6rem 1rem;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:hover { background: var(--primary-hover); }
+    .order-row {
+      border-bottom: 1px solid var(--border);
+      padding: 1rem 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+    }
+    .muted { color: var(--muted); font-size: 0.88rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="nav-container">
+      <a href="/" class="brand">Swift<span>Bite</span></a>
+      <nav>
+        <a href="/">Menu</a>
+        <a href="/orders">Track Orders</a>
+        <a href="/admin" class="active">Admin</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="panel">
+      <h2>Add Menu Item</h2>
+      <form id="menu-form">
+        <input type="text" id="name" placeholder="Dish Name (e.g., Spicy Ramen)" required />
+        <input type="text" id="restaurant" placeholder="Restaurant Name" required />
+        <input type="text" id="category" placeholder="Category (e.g., Asian, Pizza)" required />
+        <input type="number" step="0.01" id="price" placeholder="Price (USD)" required />
+        <input type="url" id="image_url" placeholder="Image URL (optional)" />
+        <textarea id="description" rows="2" placeholder="Short description"></textarea>
+        <button type="submit" style="width: 100%;">Save to DynamoDB</button>
+      </form>
+      <p id="menu-msg" class="muted" style="margin-top: 0.75rem;"></p>
+    </section>
+
+    <section class="panel">
+      <h2>Manage Orders &amp; SNS Alerts</h2>
+      <div id="admin-orders"><p class="muted">Loading orders...</p></div>
+    </section>
+  </main>
+
+  <script>
+    document.getElementById("menu-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const msgEl = document.getElementById("menu-msg");
+      const payload = {
+        name: document.getElementById("name").value,
+        restaurant: document.getElementById("restaurant").value,
+        category: document.getElementById("category").value,
+        price: document.getElementById("price").value,
+        image_url: document.getElementById("image_url").value,
+        description: document.getElementById("description").value,
+      };
+      try {
+        const res = await fetch("/api/menu", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Failed to add item");
+        msgEl.style.color = "#22c55e";
+        msgEl.textContent = `Added "${data.item.name}" (${data.item.item_id})`;
+        e.target.reset();
+      } catch (err) {
+        msgEl.style.color = "#f87171";
+        msgEl.textContent = err.message;
+      }
+    });
+
+    async function loadAdminOrders() {
+      const container = document.getElementById("admin-orders");
+      try {
+        const res = await fetch("/api/orders");
+        const data = await res.json();
+        const orders = data.orders || [];
+        if (orders.length === 0) {
+          container.innerHTML = `<p class="muted">No orders yet.</p>`;
+          return;
+        }
+        const statuses = ["Confirmed", "Preparing", "Out for Delivery", "Delivered", "Cancelled"];
+        container.innerHTML = orders.map(o => `
+          <div class="order-row">
+            <div>
+              <strong>${o.order_id}</strong> — ${o.customer_name}
+              <div class="muted">$${Number(o.total_amount).toFixed(2)} · Current: ${o.status}</div>
+            </div>
+            <div style="display: flex; gap: 0.5rem; align-items: center;">
+              <select id="status-${o.order_id}" style="margin: 0; width: auto;">
+                ${statuses.map(s => `<option value="${s}" ${s === o.status ? "selected" : ""}>${s}</option>`).join("")}
+              </select>
+              <button onclick="updateStatus('${o.order_id}')">Update</button>
+            </div>
+          </div>
+        `).join("");
+      } catch (err) {
+        container.innerHTML = `<p style="color: #f87171;">${err.message}</p>`;
+      }
+    }
+
+    async function updateStatus(orderId) {
+      const status = document.getElementById(`status-${orderId}`).value;
+      const res = await fetch(`/api/orders/${orderId}/status`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status }),
+      });
+      if (res.ok) {
+        loadAdminOrders();
+      } else {
+        alert("Failed to update status");
+      }
+    }
+
+    loadAdminOrders();
+  </script>
+</body>
+</html>
